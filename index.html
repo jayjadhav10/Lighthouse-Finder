@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Find Your Nearest Lighthouse</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .lighthouse-icon {
+            font-size: 50px;
+            margin-bottom: 15px;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+        
+        #status {
+            font-size: 16px;
+            color: #666;
+            margin: 15px 0;
+            line-height: 1.6;
+        }
+        
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .countdown-banner {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 16px;
+            display: none;
+            animation: slideDown 0.3s ease;
+        }
+        
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .countdown-banner.show {
+            display: block;
+        }
+        
+        .countdown-number {
+            font-size: 24px;
+            font-weight: bold;
+            margin: 0 5px;
+        }
+        
+        .lighthouse-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .lighthouse-card {
+            background: #f8f9fa;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        
+        .lighthouse-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            border-color: #667eea;
+        }
+        
+        .lighthouse-card.nearest {
+            background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%);
+            border: 3px solid #4caf50;
+            box-shadow: 0 5px 20px rgba(76, 175, 80, 0.3);
+        }
+        
+        .nearest-badge {
+            position: absolute;
+            top: -10px;
+            right: -10px;
+            background: #4caf50;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        
+        .lighthouse-card h3 {
+            color: #333;
+            font-size: 18px;
+            margin-bottom: 8px;
+        }
+        
+        .lighthouse-card.nearest h3 {
+            color: #2e7d32;
+        }
+        
+        .lighthouse-card p {
+            color: #666;
+            font-size: 13px;
+            line-height: 1.4;
+            margin-bottom: 10px;
+        }
+        
+        .distance {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+        
+        .lighthouse-card.nearest .distance {
+            background: #4caf50;
+        }
+        
+        .error {
+            color: #e74c3c;
+            font-weight: 500;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 25px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: transform 0.2s;
+            display: inline-block;
+            margin-top: 10px;
+        }
+        
+        .btn:hover {
+            transform: scale(1.05);
+        }
+        
+        .cancel-btn {
+            background: #e0e0e0;
+            color: #333;
+            margin-left: 10px;
+        }
+
+        @media (max-width: 600px) {
+            .lighthouse-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="lighthouse-icon">🏮</div>
+            <h1>Find Your Nearest Lighthouse</h1>
+            <div class="loader" id="loader"></div>
+            <div id="status">Getting your location...</div>
+        </div>
+
+        <div class="countdown-banner" id="countdownBanner">
+            Redirecting to nearest lighthouse in <span class="countdown-number" id="countdown">15</span> seconds
+            <br>
+            <small style="font-size: 13px; opacity: 0.9; margin-top: 5px; display: block;">
+                Click anywhere or scroll to cancel auto-redirect
+            </small>
+        </div>
+        
+        <div class="lighthouse-grid" id="lighthouseGrid"></div>
+    </div>
+
+    <script>
+        // ALL 15 LIGHTHOUSE LOCATIONS IN PUNE
+        const lighthouses = [
+            {
+                name: "Aundh Lighthouse",
+                address: "The Lighthouse Complex, Old Aundh Ward Office, Opp. Bremen Chowk, Spicer College road, Aundh, Pune",
+                lat: 18.561132,
+                lng: 73.8149446,
+                mapsUrl: "https://www.google.com/maps/place/PMC+Smart+City+Light+House/@18.5600339,73.8066048,15z/data=!4m7!3m6!1s0x3bc2bf377b88d92d:0x28912cf351763a5f!8m2!3d18.561132!4d73.8149446!15sChBhdW5kaCBsaWdodGhvdXNlWhIiEGF1bmRoIGxpZ2h0aG91c2WSARBjb21tdW5pdHlfY2VudGVy4AEA!16s%2Fg%2F11csr1j0n7?coh=164777&entry=tt&shorturl=1"
+            },
+            {
+                name: "Yerwada Lighthouse",
+                address: "Annabhau Sathe Sabhagruh, Near Gunjan Talkies, Yerwada, Pune",
+                lat: 18.5476815,
+                lng: 73.8882189,
+                mapsUrl: "https://www.google.com/maps/place/Pune+City+Connect-+Yerawada+Lighthouse/@18.5476815,73.8860302,17z/data=!3m1!4b1!4m5!3m4!1s0x3bc2c0e28366fb9d:0x6768409be49427ec!8m2!3d18.5476815!4d73.8882189?coh=164777&entry=tt&shorturl=1"
+            },
+            {
+                name: "Hadapsar Lighthouse",
+                address: "3rd Floor, PMPML Building, Hadapsar Gadital, Hadapsar, Pune",
+                lat: 18.5010606,
+                lng: 73.9393346,
+                mapsUrl: "https://www.google.com/maps/place/Pune+City+Connect-+Hadapsar+Lighthouse/@18.5010606,73.9371459,17z/data=!3m1!4b1!4m5!3m4!1s0x3bc2c203220fffff:0x18ba2680ae77a24d!8m2!3d18.5010606!4d73.9393346?coh=164777&entry=tt&shorturl=1"
+            },
+            {
+                name: "Warje Lighthouse",
+                address: "Tirupati Nagar, Near Warje Jalshuddikarn Kendra, Amdekar Chowk, Juna Jakat Naka, Warje, Pune",
+                lat: 18.4864596,
+                lng: 73.8071678,
+                mapsUrl: "https://www.google.com/maps/place/Warje+Lighthouse,+Pune+City+Connect/@18.4864596,73.6670921,12z/data=!4m7!3m6!1s0x3bc2bf1fab1a97ef:0x4c6d2e862483d294!8m2!3d18.4864596!4d73.8071678!15sChB3YXJqZSBsaWdodGhvdXNlWhIiEHdhcmplIGxpZ2h0aG91c2WSARJ2b2NhdGlvbmFsX2NvbGxlZ2WaASNDaFpEU1VoTk1HOW5TMFZKUTBGblNVTmhkRWxtWmtwbkVBReABAA!16s%2Fg%2F11f62vvpqz?coh=164777&entry=tt&shorturl=1"
+            },
+            {
+                name: "Bhavani Peth Lighthouse",
+                address: "Savitribai Phule Smarak, Near Lohiyanagar Police Station Behind Central Fire Brigade, Ganj Peth, Pune",
+                lat: 18.5069445,
+                lng: 73.8656388,
+                mapsUrl: "https://www.google.com/maps/place/Pune+City+Connect+-+Bhavani+Peth+Lighthouse/@18.5067166,73.8632975,17z/data=!4m7!3m6!1s0x3bc2c162494604a5:0xa7b7ac3c4465ab88!8m2!3d18.5069445!4d73.8656388!15sCmVTYXZpdHJpYmFpIFBodWxlIFNtYXJhaywgTmVhciBMb2hpeWFuYWdhciBQb2xpY2UgU3RhdGlvbiBCZWhpbmQgQ2VudHJhbCBGaXJlIEJyaWdhZGUsIEdhbmogUGV0aCwgUHVuZVpkImJzYXZpdHJpYmFpIHBodWxlIHNtYXJhayBuZWFyIGxvaGl5YW5hZ2FyIHBvbGljZSBzdGF0aW9uIGJlaGluZCBjZW50cmFsIGZpcmUgYnJpZ2FkZSBnYW5qIHBldGggcHVuZZIBF25vbl9wcm9maXRfb3JnYW5pemF0aW9umgEjQ2haRFNVaE5NRzluUzBWSlEwRm5TVVF3TW1aeGFrZG5FQUXgAQA!16s%2Fg%2F11h3ngvssw?coh=164777&entry=tt&shorturl=1"
+            },
+            {
+                name: "Kondhwa Lighthouse",
+                address: "3rd Floor, PMT Building, Upper Bus Depot, Rajiv Gandhi Nagar, Bibwewadi-411036, Pune",
+                lat: 18.4806125,
+                lng: 73.8629487,
+                mapsUrl: "https://www.google.com/maps/place/Light+House,+A+%26+B+Wing,+Bibwewadi+Kondhwa+Rd,+Parshwanath+Nagar,+Ramyanagari+Housing+Society,+Bibwewadi,+Pune,+Maharashtra+411037/@18.4806125,73.86076,17z/data=!3m1!4b1!4m5!3m4!1s0x3bc2eaa1a7dd4b7b:0x8e2400d4c87c0183!8m2!3d18.4806125!4d73.8629487?coh=164777&entry=tt&shorturl=1"
+            },
+            {
+                name: "Tingre Nagar Lighthouse",
+                address: "Lane Number 7, Near Vidyanagar Bus Stop, Tingre Nagar, Pune, Maharashtra 411015",
+                lat: 18.5787355,
+                lng: 73.8897969,
+                mapsUrl: "https://www.google.com/maps/place/Lighthouse+Tingre+Nagar/@18.5787355,73.8876082,17z/data=!3m1!4b1!4m5!3m4!1s0x3bc2c127a7f9603b:0xdd64c7a12e5fa088!8m2!3d18.5787355!4d73.8897969?coh=164777&entry=tt&shorturl=1"
+            },
+            {
+                name: "Wadgaonsheri Lighthouse",
+                address: "Sr. No. 21/3, Karan Ceto Road, Sainikwadi, Wadgaon Sheri, Pune, Maharashtra 411014",
+                lat: 18.5511351,
+                lng: 73.9158415,
+                mapsUrl: "https://www.google.com/maps/place/Pune+City+Connect+Lighthouse/@18.5822416,73.8671255,13.74z/data=!4m7!3m6!1s0x3bc2c19f1ba7e7af:0x5ac2c538ca6d09d7!8m2!3d18.5511351!4d73.9158415!15sChdXYWRnYW9uc2hlcmkgTGlnaHRob3VzZZIBD3RyYWluaW5nX2NlbnRlcuABAA!16s%2Fg%2F11sxy6_zlk?coh=164777&entry=tt&shorturl=1"
+            },
+            {
+                name: "Kothrud Lighthouse",
+                address: "1st, 2nd and 3rd Floor, Geetai Sankul, Ideal Colony, Paud Road, Kothrud, Pune, Maharashtra 411038",
+                lat: 18.5095667,
+                lng: 73.8161273,
+                mapsUrl: "https://www.google.com/maps/place/18%C2%B030'34.4%22N+73%C2%B048'58.1%22E/@18.5095667,73.8139386,17z/data=!3m1!4b1!4m5!3m4!1s0x0:0x10d21e61e73bd296!8m2!3d18.5095667!4d73.8161273?hl=en&coh=164777&entry=tt&shorturl=1"
+            },
+            {
+                name: "Kasba Peth Lighthouse",
+                address: "Bholagir Prathmik Vidyalaya, PMC School No.4, 343 Somwar Peth, Pune – 411011",
+                lat: 18.5214139,
+                lng: 73.866647,
+                mapsUrl: "https://www.google.com/maps/place/Kasba+Peth+Lighthouse/@18.5214139,73.8644583,17z/data=!3m1!4b1!4m5!3m4!1s0x3bc2c1fc1193508b:0xc86ef5f8b9cb9555!8m2!3d18.5214139!4d73.866647?coh=164777&entry=tt&shorturl=1"
+            },
+            {
+                name: "Wanwadi Lighthouse",
+                address: "Bharat Ratna Babasaheb Ambedkar hall, Shivneri Nagar, lane no 24, Pune -411048, Maharashtra",
+                lat: 18.4864,
+                lng: 73.8871,
+                mapsUrl: "https://www.google.com/maps/place/Wanowrie+Lighthouse/data=!4m2!3m1!1s0x0:0x4234c8759dafa645?sa=X&ved=1t:2428&ictx=111"
+            },
+            {
+                name: "Janata Vasahat Lighthouse",
+                address: "Near Janata Sanskrutik Hall Fire Brigade, Parvati Paytha, Pune, Maharashtra 411009",
+                lat: 18.4976,
+                lng: 73.8643,
+                mapsUrl: "https://www.google.com/maps/place/Janata+Vasahat+Lighthouse/data=!4m2!3m1!1s0x0:0x2a727396b71f34fe?sa=X&ved=1t:2428&ictx=111"
+            },
+            {
+                name: "Bibwewadi Lighthouse",
+                address: "4th floor, Raskar Palace, Chintamani nagar, opp. Bullet Tea Hotel, Renuka Society, SBI BANK, Bibwewadi, Pune, Maharashtra 411037",
+                lat: 18.4785,
+                lng: 73.8632,
+                mapsUrl: "https://www.google.com/maps/place/Janata+Vasahat+Lighthouse/data=!4m2!3m1!1s0x0:0x2a727396b71f34fe?sa=X&ved=1t:2428&ictx=111"
+            },
+            {
+                name: "Gokhale Nagar Lighthouse",
+                address: "Savitribai Phule Sabhagruh, 1st floor, Shinde Vasti, Bhujbal Road, Gokhale Nagar, Pune, Maharashtra 411016",
+                lat: 18.5301357,
+                lng: 73.824977,
+                mapsUrl: "https://www.google.com/maps/place/18%C2%B031'48.5%22N+73%C2%B049'29.9%22E/@18.5301357,73.8224021,17z/data=!3m1!4b1!4m4!3m3!8m2!3d18.5301357!4d73.824977?entry=tts&g_ep=EgoyMDI1MDYwMS4wIPu8ASoASAFQAw%3D%3D&skid=89ef6273-8ece-4f75-8029-6c32f27259f3"
+            }
+        ];
+
+        let redirectTimer;
+        let countdownInterval;
+        let nearestLighthouse;
+
+        function calculateDistance(lat1, lon1, lat2, lon2) {
+            const R = 6371;
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                     Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                     Math.sin(dLon/2) * Math.sin(dLon/2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+            return R * c;
+        }
+
+        function displayLighthouses(userLat, userLng) {
+            const grid = document.getElementById('lighthouseGrid');
+            const statusDiv = document.getElementById('status');
+            const loader = document.getElementById('loader');
+            
+            loader.style.display = 'none';
+            statusDiv.textContent = '✓ Found all lighthouses near you!';
+            
+            // Calculate distances and sort
+            const lighthousesWithDistance = lighthouses.map(lh => ({
+                ...lh,
+                distance: calculateDistance(userLat, userLng, lh.lat, lh.lng)
+            })).sort((a, b) => a.distance - b.distance);
+            
+            nearestLighthouse = lighthousesWithDistance[0];
+            
+            // Display all lighthouses
+            grid.innerHTML = lighthousesWithDistance.map((lh, index) => `
+                <div class="lighthouse-card ${index === 0 ? 'nearest' : ''}" onclick="selectLighthouse('${lh.mapsUrl}')">
+                    ${index === 0 ? '<div class="nearest-badge">🎯 NEAREST</div>' : ''}
+                    <h3>${lh.name}</h3>
+                    <p>${lh.address}</p>
+                    <span class="distance">📍 ${lh.distance.toFixed(1)} km away</span>
+                </div>
+            `).join('');
+            
+            // Start countdown
+            startCountdown();
+        }
+
+        function startCountdown() {
+            const banner = document.getElementById('countdownBanner');
+            const countdownEl = document.getElementById('countdown');
+            let timeLeft = 15;
+            
+            banner.classList.add('show');
+            
+            countdownInterval = setInterval(() => {
+                timeLeft--;
+                countdownEl.textContent = timeLeft;
+                
+                if (timeLeft <= 0) {
+                    clearInterval(countdownInterval);
+                    window.location.href = nearestLighthouse.mapsUrl;
+                }
+            }, 1000);
+            
+            // Stop countdown on any user interaction
+            const stopCountdownOnInteraction = () => {
+                cancelRedirect();
+                document.removeEventListener('click', stopCountdownOnInteraction);
+                document.removeEventListener('scroll', stopCountdownOnInteraction);
+                document.removeEventListener('touchstart', stopCountdownOnInteraction);
+            };
+            
+            // Add event listeners for user interaction
+            setTimeout(() => {
+                document.addEventListener('click', stopCountdownOnInteraction);
+                document.addEventListener('scroll', stopCountdownOnInteraction);
+                document.addEventListener('touchstart', stopCountdownOnInteraction);
+            }, 100); // Small delay to avoid immediate trigger
+        }
+
+        function cancelRedirect() {
+            if (countdownInterval) {
+                clearInterval(countdownInterval);
+                countdownInterval = null;
+            }
+            const banner = document.getElementById('countdownBanner');
+            if (banner) {
+                banner.classList.remove('show');
+            }
+        }
+
+        function selectLighthouse(url) {
+            // Redirect immediately when user clicks a lighthouse
+            window.location.href = url;
+        }
+
+        function findLighthouses() {
+            const statusDiv = document.getElementById('status');
+            const loader = document.getElementById('loader');
+            
+            if (!navigator.geolocation) {
+                loader.style.display = 'none';
+                statusDiv.innerHTML = '<span class="error">❌ Your browser doesn\'t support location services</span>';
+                return;
+            }
+
+            if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+                loader.style.display = 'none';
+                statusDiv.innerHTML = '<span class="error">❌ This page must be accessed via HTTPS for location to work</span>';
+                return;
+            }
+            
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    displayLighthouses(position.coords.latitude, position.coords.longitude);
+                },
+                (error) => {
+                    loader.style.display = 'none';
+                    let errorMsg = '';
+                    
+                    switch(error.code) {
+                        case error.PERMISSION_DENIED:
+                            errorMsg = '❌ Location Access Denied<br><small>Please enable location to see distances. Showing all lighthouses:</small>';
+                            break;
+                        case error.POSITION_UNAVAILABLE:
+                            errorMsg = '❌ Location Unavailable<br><small>Showing all lighthouses:</small>';
+                            break;
+                        case error.TIMEOUT:
+                            errorMsg = '❌ Request Timed Out<br><small>Showing all lighthouses:</small>';
+                            break;
+                        default:
+                            errorMsg = '❌ Unable to Get Location<br><small>Showing all lighthouses:</small>';
+                    }
+                    
+                    statusDiv.innerHTML = errorMsg;
+                    
+                    // Show all lighthouses without distance
+                    const grid = document.getElementById('lighthouseGrid');
+                    grid.innerHTML = lighthouses.map(lh => `
+                        <div class="lighthouse-card" onclick="selectLighthouse('${lh.mapsUrl}')">
+                            <h3>${lh.name}</h3>
+                            <p>${lh.address}</p>
+                        </div>
+                    `).join('');
+                }
+            );
+        }
+
+        window.onload = findLighthouses;
+    </script>
+</body>
+</html>
